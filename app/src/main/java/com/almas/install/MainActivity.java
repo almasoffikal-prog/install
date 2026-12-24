@@ -5,6 +5,7 @@ import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
+import android.content.pm.PackageInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -40,6 +41,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
+    private static final String TARGET_PACKAGE_NAME = "kz.qazter";
     private static final String RELEASE_API =
             "https://api.github.com/repos/almasoffikal-prog/qazter/releases/latest";
     private static final String RELEASE_DOWNLOAD_PREFIX =
@@ -307,6 +309,7 @@ public final class MainActivity extends Activity {
             try {
                 ReleaseAsset asset = fetchLatestReleaseAsset();
                 File apk = downloadAndVerify(asset);
+                verifyTargetPackage(apk);
                 stageInstall(apk);
                 mainHandler.post(() -> {
                     downloading = false;
@@ -416,10 +419,23 @@ public final class MainActivity extends Activity {
         }
     }
 
+    @SuppressWarnings("deprecation")
+    private void verifyTargetPackage(File apk) throws Exception {
+        PackageInfo info = getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(), 0);
+        if (info == null || !TARGET_PACKAGE_NAME.equals(info.packageName)) {
+            String actual = info == null ? "анықталмады" : info.packageName;
+            throw new SecurityException(
+                    "Бұл APK QazTer емес. Күтілген пакет: " + TARGET_PACKAGE_NAME
+                            + ", алынғаны: " + actual
+            );
+        }
+    }
+
     private void stageInstall(File apk) throws Exception {
         PackageInstaller installer = getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params =
                 new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        params.setAppPackageName(TARGET_PACKAGE_NAME);
         int sessionId = installer.createSession(params);
 
         try (PackageInstaller.Session session = installer.openSession(sessionId)) {
