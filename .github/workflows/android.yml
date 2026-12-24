@@ -88,6 +88,7 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           import json
+          import os
           import urllib.request
           from pathlib import Path
 
@@ -121,7 +122,7 @@ jobs:
               data = response.read(100 * 1024 * 1024 + 1)
           if not data or len(data) > 100 * 1024 * 1024:
               raise SystemExit("Latest QazTer APK size is invalid.")
-          Path("$RUNNER_TEMP/latest-qazter.apk").write_bytes(data)
+          (Path(os.environ["RUNNER_TEMP"]) / "latest-qazter.apk").write_bytes(data)
           print("Downloaded latest QazTer release APK:", apk["name"])
           PY
           TARGET_APK="$RUNNER_TEMP/latest-qazter.apk"
