@@ -120,7 +120,6 @@ public final class MainActivity extends Activity {
         play.setBackground(ring);
         LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(104), dp(104));
         iconParams.gravity = Gravity.CENTER_HORIZONTAL;
-        card.addView(new View(this), new LinearLayout.LayoutParams(1, dp(0)));
         // Keep the icon in a fixed square, matching the reference layout.
         play.setLayoutParams(iconParams);
         addGap(card, 14);
@@ -423,15 +422,16 @@ public final class MainActivity extends Activity {
                 new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         int sessionId = installer.createSession(params);
 
-        try (PackageInstaller.Session session = installer.openSession(sessionId);
-             FileInputStream input = new FileInputStream(apk);
-             OutputStream output = session.openWrite("base.apk", 0, apk.length())) {
-            byte[] buffer = new byte[32 * 1024];
-            int count;
-            while ((count = input.read(buffer)) != -1) {
-                output.write(buffer, 0, count);
+        try (PackageInstaller.Session session = installer.openSession(sessionId)) {
+            try (FileInputStream input = new FileInputStream(apk);
+                 OutputStream output = session.openWrite("base.apk", 0, apk.length())) {
+                byte[] buffer = new byte[32 * 1024];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, count);
+                }
+                session.fsync(output);
             }
-            session.fsync(output);
 
             Intent callback = new Intent(this, InstallStatusReceiver.class);
             callback.setAction(InstallStatusReceiver.ACTION_PREFIX + sessionId);
