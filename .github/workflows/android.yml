@@ -33,6 +33,12 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Decode launcher icon
+        run: |
+          mkdir -p app/src/main/res/drawable-nodpi
+          base64 --decode app_logo.webp.b64 > app/src/main/res/drawable-nodpi/app_logo.webp
+          test -s app/src/main/res/drawable-nodpi/app_logo.webp
+
       - name: Assemble debug APK
         run: gradle :app:assembleDebug --no-daemon
 
