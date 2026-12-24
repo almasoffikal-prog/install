@@ -18,7 +18,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "kz.qazter"
+        applicationId = "com.almas.install"
         minSdk = 26
         targetSdk = 34
         versionCode = 1
