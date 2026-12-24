@@ -145,19 +145,19 @@ public final class MainActivity extends Activity {
         search.setPadding(dp(18), dp(14), dp(14), dp(14));
         search.setBackground(rounded(SURFACE, dp(32), Color.TRANSPARENT, 0));
 
-        TextView searchIcon = addText(search, "⌕", 27, MUTED, false);
+        TextView searchIcon = makeText("⌕", 27, MUTED, false);
         searchIcon.setGravity(Gravity.CENTER);
         search.addView(searchIcon, new LinearLayout.LayoutParams(dp(30), dp(34)));
-        TextView label = addText(search, "Іздеу", 16, MUTED, false);
+        TextView label = makeText("Іздеу", 16, MUTED, false);
         LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(0, -2, 1f);
         labelParams.leftMargin = dp(8);
         search.addView(label, labelParams);
 
-        TextView bell = addText(search, "♧", 23, MUTED, false);
+        TextView bell = makeText("♧", 23, MUTED, false);
         bell.setGravity(Gravity.CENTER);
         search.addView(bell, new LinearLayout.LayoutParams(dp(34), dp(36)));
 
-        TextView avatar = addText(search, "A", 17, WHITE, true);
+        TextView avatar = makeText("A", 17, WHITE, true);
         avatar.setGravity(Gravity.CENTER);
         avatar.setBackground(rounded(Color.rgb(83, 66, 220), dp(24), PINK, dp(3)));
         LinearLayout.LayoutParams avatarParams = new LinearLayout.LayoutParams(dp(48), dp(48));
@@ -503,7 +503,7 @@ public final class MainActivity extends Activity {
         return view;
     }
 
-    private TextView addText(LinearLayout parent, String value, int size, int color, boolean bold) {
+    private TextView makeText(String value, int size, int color, boolean bold) {
         TextView view = new TextView(this);
         view.setText(value);
         view.setTextSize(size);
@@ -512,6 +512,11 @@ public final class MainActivity extends Activity {
         if (bold) {
             view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         }
+        return view;
+    }
+
+    private TextView addText(LinearLayout parent, String value, int size, int color, boolean bold) {
+        TextView view = makeText(value, size, color, bold);
         parent.addView(view, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
