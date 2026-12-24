@@ -78,6 +78,68 @@ jobs:
           fi
           echo "KEYSTORE_FILE=$KEYSTORE_FILE" >> "$GITHUB_ENV"
 
+      - name: Verify signing certificate matches the latest QazTer APK
+        if: github.event_name != 'pull_request'
+        env:
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_FILE: ${{ env.KEYSTORE_FILE }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import urllib.request
+          from pathlib import Path
+
+          api = "https://api.github.com/repos/almasoffikal-prog/qazter/releases/latest"
+          request = urllib.request.Request(
+              api,
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "User-Agent": "ALMAS-Install-CI"
+              }
+          )
+          with urllib.request.urlopen(request, timeout=30) as response:
+              release = json.load(response)
+
+          assets = release.get("assets", [])
+          apk = next(
+              (a for a in assets
+               if a.get("name", "").lower().endswith(".apk")
+               and not a.get("name", "").lower().endswith(".apk.sha256")),
+              None
+          )
+          if apk is None:
+              raise SystemExit("Latest QazTer release does not contain an APK.")
+
+          url = apk.get("browser_download_url", "")
+          if not url.startswith("https://github.com/almasoffikal-prog/qazter/releases/download/"):
+              raise SystemExit("Latest QazTer APK URL is not trusted.")
+
+          request = urllib.request.Request(url, headers={"User-Agent": "ALMAS-Install-CI"})
+          with urllib.request.urlopen(request, timeout=60) as response:
+              data = response.read(100 * 1024 * 1024 + 1)
+          if not data or len(data) > 100 * 1024 * 1024:
+              raise SystemExit("Latest QazTer APK size is invalid.")
+          Path("$RUNNER_TEMP/latest-qazter.apk").write_bytes(data)
+          print("Downloaded latest QazTer release APK:", apk["name"])
+          PY
+          TARGET_APK="$RUNNER_TEMP/latest-qazter.apk"
+          BADGING="$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$TARGET_APK")"
+          if ! grep -Fq "package: name='kz.qazter'" <<< "$BADGING"; then
+            echo "::error::Latest release APK does not have package name kz.qazter."
+            exit 1
+          fi
+
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          TARGET_CERT="$("$APKSIGNER" verify --print-certs "$TARGET_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print toupper($2); exit}')"
+          KEY_CERT="$(keytool -exportcert -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" | openssl dgst -sha256 | awk '{print toupper($NF)}')"
+          if [[ -z "$TARGET_CERT" || "$TARGET_CERT" != "$KEY_CERT" ]]; then
+            echo "::error::The install JKS certificate does not match the latest QazTer APK. It cannot update an existing kz.qazter installation."
+            exit 1
+          fi
+          echo "Verified: installer signing certificate matches latest QazTer."
+
       - name: Assemble signed release APK
         if: github.event_name != 'pull_request'
         run: gradle :app:assembleRelease --no-daemon
