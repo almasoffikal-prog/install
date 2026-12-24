@@ -72,10 +72,23 @@ jobs:
             echo "::error::Decoded keystore file is empty."
             exit 1
           fi
-          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null; then
-            echo "::error::Keystore, KEYSTORE_PASSWORD, or KEY_ALIAS did not match. Check the real alias inside your JKS."
+          echo "Checking the keystore file and store password..."
+          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/keystore-list.txt" 2> "$RUNNER_TEMP/keystore-error.txt"; then
+            echo "::error::The JKS file could not be opened. Check KEYSTORE_BASE64 and KEYSTORE_PASSWORD."
+            sed -n '1,4p' "$RUNNER_TEMP/keystore-error.txt"
             exit 1
           fi
+
+          echo "Aliases found in the JKS (these are not passwords):"
+          sed -n '1,20p' "$RUNNER_TEMP/keystore-list.txt"
+
+          echo "Checking the configured KEY_ALIAS..."
+          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > "$RUNNER_TEMP/keystore-alias.txt" 2> "$RUNNER_TEMP/keystore-alias-error.txt"; then
+            echo "::error::KEY_ALIAS does not match an entry in this JKS, or the entry cannot be opened."
+            sed -n '1,4p' "$RUNNER_TEMP/keystore-alias-error.txt"
+            exit 1
+          fi
+          echo "JKS and KEY_ALIAS validation passed."
           echo "KEYSTORE_FILE=$KEYSTORE_FILE" >> "$GITHUB_ENV"
 
       - name: Verify signing certificate matches the latest QazTer APK
